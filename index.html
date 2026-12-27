@@ -29,7 +29,7 @@ button{background:#ffe7e6;color:#3a0f22;font-weight:600;cursor:pointer}
 <script>
 (()=>{
 const NAME='universe-key',say=t=>{document.getElementById('say').textContent=t;},b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-const parse=t=>{const m=/(?:^|#)([A-Za-z0-9_-]{22})(?:\.([0-9A-Za-z]{20}))?\s*$/.exec(String(t||'').trim());return m&&{key:m[1],join:m[2]||''};};
+const parse=t=>{const m=/(?:^|#)([A-Za-z0-9_-]{22})(?:\.([0-9A-Za-z]{20,21}))?\s*$/.exec(String(t||'').trim());return m&&{key:m[1],join:m[2]||''};};
 const read=async(k,f)=>{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw Error('net');const u=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:new TextEncoder().encode(f)},k,u.slice(12));};
 async function open(g){
   say('Opening…');document.body.classList.add('wait');
@@ -43,6 +43,7 @@ async function open(g){
 const here=parse(location.hash);if(location.hash)history.replaceState(null,'',location.pathname);
 let kept=null;try{kept=parse(localStorage.getItem(NAME));}catch{}
 if(here||kept)open(here||kept);else{document.body.classList.remove('wait');say('Only the people it was made for can open it.');}
+addEventListener('hashchange',()=>{if(location.hash.length>20)location.reload();});
 document.querySelector('form').onsubmit=e=>{e.preventDefault();const g=parse(document.getElementById('link').value);if(g)open(g);else say('That isn’t a whole private link.');};
 })();
 </script>
