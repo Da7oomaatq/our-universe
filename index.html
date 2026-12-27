@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Private</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06040f">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;background:#06040f;color:#fff1ee;font:17px/1.45 Georgia,serif;text-align:center}
+svg{width:40px;height:40px;fill:none;stroke:#ff9db0;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:0;font-size:26px;font-weight:600}
+p{margin:0;max-width:30ch;color:#e9c3cb;min-height:1.45em}
+form{display:grid;gap:10px;width:min(300px,calc(100vw - 48px));margin-top:8px}
+input,button{height:48px;border-radius:24px;border:1px solid rgba(255,190,206,.35);background:#170b21;color:inherit;font:inherit;padding:0 18px;width:100%}
+button{background:#ffe7e6;color:#3a0f22;font-weight:600;cursor:pointer}
+:focus-visible{outline:2px solid #ff9db0;outline-offset:3px}
+.wait form{visibility:hidden}
+</style>
+</head>
+<body class="wait">
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/></svg>
+<h1>This page is private</h1>
+<p id="say" role="status">Opening…</p>
+<form><input id="link" aria-label="Your private link" placeholder="Paste your private link" autocomplete="off" autocapitalize="none" spellcheck="false"><button>Open</button></form>
+<script>
+(()=>{
+const NAME='universe-key',say=t=>{document.getElementById('say').textContent=t;},b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const parse=t=>{const m=/(?:^|#)([A-Za-z0-9_-]{22})(?:\.([0-9A-Za-z]{20}))?\s*$/.exec(String(t||'').trim());return m&&{key:m[1],join:m[2]||''};};
+const read=async(k,f)=>{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw Error('net');const u=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:new TextEncoder().encode(f)},k,u.slice(12));};
+async function open(g){
+  say('Opening…');document.body.classList.add('wait');
+  try{
+    const k=await crypto.subtle.importKey('raw',b64(g.key),'AES-GCM',false,['decrypt']),page=new TextDecoder().decode(await read(k,'a.bin'));
+    try{localStorage.setItem(NAME,g.key);}catch{}
+    window.UNLOCK={key:g.key,join:g.join,song:read(k,'b.bin').then(b=>URL.createObjectURL(new Blob([b],{type:'audio/mpeg'})))};UNLOCK.song.catch(()=>{});
+    document.open();document.write(page);document.close();
+  }catch(e){document.body.classList.remove('wait');say(e.message==='net'||e instanceof TypeError?'Couldn’t load it. Check your connection and try again.':'That link doesn’t open this page.');}
+}
+const here=parse(location.hash);if(location.hash)history.replaceState(null,'',location.pathname);
+let kept=null;try{kept=parse(localStorage.getItem(NAME));}catch{}
+if(here||kept)open(here||kept);else{document.body.classList.remove('wait');say('Only the people it was made for can open it.');}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();const g=parse(document.getElementById('link').value);if(g)open(g);else say('That isn’t a whole private link.');};
+})();
+</script>
+</body>
+</html>
